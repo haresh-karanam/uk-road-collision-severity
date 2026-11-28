@@ -10,6 +10,7 @@ import lamiles as lm
 import whorisk as wh
 import whhurt as hh
 import yeartrend as yt
+import recording as rc
 import exposure as ex
 
 OUT = Path(__file__).parent / "outputs"
@@ -71,6 +72,13 @@ def main():
     print(f"trend: per-mile KSI {trend.iloc[0]['per_bvm']:.1f} -> "
           f"{trend.iloc[-1]['per_bvm']:.1f} per billion miles, "
           f"{trend.iloc[0]['year']}-{trend.iloc[-1]['year']}")
+
+    rec = rc.recording_table(rc.load_flagged())
+    rc.chart_recording(rec, OUT / "recording_change.png")
+    ib = rec[(rec["year"] == rec["year"].max()) & (rec["injury_based"] == 1)].iloc[0]
+    off = rec[(rec["year"] == rec["year"].max()) & (rec["injury_based"] == 0)].iloc[0]
+    print(f"recording: injury-based share {ib['adoption']:.0%}; "
+          f"KSI share {ib['ksi_share']:.1%} injury-based vs {off['ksi_share']:.1%} officer")
 
     miles = ex.gb_vehicle_miles()
     per_mile = ex.ksi_per_billion_miles(coll_labels, veh, miles)
