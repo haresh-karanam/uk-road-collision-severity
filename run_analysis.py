@@ -11,6 +11,7 @@ import whorisk as wh
 import whhurt as hh
 import yeartrend as yt
 import recording as rc
+import urbanrural as ur
 import exposure as ex
 
 OUT = Path(__file__).parent / "outputs"
@@ -79,6 +80,16 @@ def main():
     off = rec[(rec["year"] == rec["year"].max()) & (rec["injury_based"] == 0)].iloc[0]
     print(f"recording: injury-based share {ib['adoption']:.0%}; "
           f"KSI share {ib['ksi_share']:.1%} injury-based vs {off['ksi_share']:.1%} officer")
+
+    ur_col = ur.load_collisions()
+    ur.chart_urbanrural(ur.area_table(ur_col), ur.speed_table(ur_col),
+                        OUT / "urban_rural_severity.png")
+    latest = ur.area_table(ur_col)
+    latest = latest[latest["year"] == latest["year"].max()]
+    rur = latest[latest["area"] == "Rural"].iloc[0]
+    urb = latest[latest["area"] == "Urban"].iloc[0]
+    print(f"urban/rural: KSI share {rur['ksi_share']:.1%} rural vs "
+          f"{urb['ksi_share']:.1%} urban ({int(latest['year'].iloc[0])})")
 
     miles = ex.gb_vehicle_miles()
     per_mile = ex.ksi_per_billion_miles(coll_labels, veh, miles)
