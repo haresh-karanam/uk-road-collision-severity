@@ -12,6 +12,7 @@ import whhurt as hh
 import yeartrend as yt
 import recording as rc
 import urbanrural as ur
+import lightcond as lc
 import exposure as ex
 
 OUT = Path(__file__).parent / "outputs"
@@ -90,6 +91,13 @@ def main():
     urb = latest[latest["area"] == "Urban"].iloc[0]
     print(f"urban/rural: KSI share {rur['ksi_share']:.1%} rural vs "
           f"{urb['ksi_share']:.1%} urban ({int(latest['year'].iloc[0])})")
+
+    lc_col = lc.load_collisions()
+    lc_all = lc.light_table(lc_col)
+    lc.chart_light(lc_all, lc.light_table(lc_col, by_area=True), OUT / "light_conditions.png")
+    lc_i = lc_all.set_index("light")["ksi_share"]
+    print(f"light: KSI share {lc_i['Daylight']:.1%} daylight vs "
+          f"{lc_i['Dark, lights unlit or none']:.1%} dark unlit")
 
     miles = ex.gb_vehicle_miles()
     per_mile = ex.ksi_per_billion_miles(coll_labels, veh, miles)
