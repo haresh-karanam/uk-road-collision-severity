@@ -18,7 +18,7 @@ DfT Road Safety Data (STATS19) collision, casualty and vehicle files for 2021, 2
 - The per-mile step also downloads DfT road traffic estimates (regional traffic by vehicle type, summed to Great Britain), accredited official statistics, Open Government Licence v3.0. Page: https://roadtraffic.dft.gov.uk/downloads
 
 ## Run it on a Mac
-Every run behind this README was done by the AI assistant, on Linux with Python 3.10: first in October 2026, then reproduced on 22 November 2026, 24 November 2026, 25 November 2026, and 26-30 November 2026 (56 tests passing, full pipeline re-run on a fresh download of the DfT files, metrics unchanged). It has not been run on a Mac, so if a step fails there, the error message is the lead to follow.
+Every run behind this README was done by the AI assistant, on Linux with Python 3.10: first in October 2026, then reproduced on 22 November 2026, 24 November 2026, 25 November 2026, and 26 November to 1 December 2026 (60 tests passing, full pipeline re-run on a fresh download of the DfT files, metrics unchanged). It has not been run on a Mac, so if a step fails there, the error message is the lead to follow.
 
 Open Terminal in this folder.
 
@@ -26,7 +26,7 @@ Open Terminal in this folder.
     python3 -m venv .venv
     source .venv/bin/activate
     pip install -r requirements.txt
-    python -m pytest -q                # 56 tests, offline, a few seconds
+    python -m pytest -q                # 60 tests, offline, a few seconds
     python run_analysis.py             # downloads data, prints metrics, writes charts to outputs/
     streamlit run app.py               # opens the app in your browser
 
@@ -47,6 +47,7 @@ The first `run_analysis.py` or app start needs internet.
 | `recording.py` | The recording change measured directly: injury-based adoption by year, KSI share by recording system. Descriptive only. |
 | `urbanrural.py` | Urban vs rural severity per collision, overall and by speed-limit band. Descriptive only. |
 | `lightcond.py` | Daylight vs darkness severity per collision, overall and urban/rural. Descriptive only. |
+| `weather.py` | Weather and road-surface severity per collision. Descriptive only. |
 | `exposure.py` | Per-mile view: fatal/serious involvement per billion vehicle-miles, joining DfT traffic estimates. Descriptive only. |
 | `tests/test_roadrisk.py` | Tests on synthetic data shaped like the DfT file. |
 | `tests/test_lamap.py` | Tests for the map: code folding, dropped codes, thin-authority rule, intervals. |
@@ -57,6 +58,7 @@ The first `run_analysis.py` or app start needs internet.
 | `tests/test_recording.py` | Tests for the recording view: KSI flag logic, adoption shares, intervals. |
 | `tests/test_urbanrural.py` | Tests for the urban/rural view: area shares, speed bands, min_n rule, intervals. |
 | `tests/test_lightcond.py` | Tests for the light view: code grouping, dropped codes, min_n rule, intervals. |
+| `tests/test_weather.py` | Tests for the weather view: code grouping, dropped codes, min_n rule, intervals. |
 | `tests/test_exposure.py` | Tests for the per-mile view: traffic summing, group merging, rate intervals. |
 | `outputs/` | Charts and metrics from the most recent run, so you can see results before running anything. |
 
@@ -139,6 +141,13 @@ One honest caveat: this is severity per collision, not risk per mile driven. The
 In 2021-2023, 22.3% of daylight collisions were fatal or serious, against 24.3% in the dark with street lights and 33.8% in the dark on unlit roads (18,291 collisions). Most of the unlit-road collisions are rural (15,310), and rural roads are more severe at any hour, so the second panel splits the two: the pattern holds in both (urban 19.6% daylight vs 27.0% dark unlit; rural 27.8% vs 35.1%), though urban unlit is a small group (2,978) with a wider interval.
 
 One honest caveat: this is severity per collision, not risk per mile. There is no traffic-by-hour data here, so nothing says driving in the dark is more dangerous per mile, and lighting is tangled with speed, road type and who is driving, so it does not show lighting causes the gap. Descriptive only, never fed to the model.
+
+## Weather and road surface: severity per collision
+`run_analysis.py` also writes `outputs/weather_severity.png` (via `weather.py`), grouping collisions by the DfT weather and road-surface codes. Groups under 500 collisions and the "other" and "unknown" codes are dropped.
+
+The fatal/serious share moves by only a few points with the weather. In 2021-2023, 23.8% of collisions in fine weather were fatal or serious, against 23.2% in rain, 20.9% in snow, 26.4% in fog or mist and 27.4% in high winds. By surface, 23.4% on dry roads, 24.6% on wet or damp, 21.4% on frost or ice and 21.7% on snow. The small gaps are in both directions: icy and snowy collisions are slightly less severe, which fits slower driving in those conditions, and the snow and fog groups are small (1,508 and 1,312 collisions), so their intervals are wide.
+
+One honest caveat: this is severity per collision, not the chance of a collision. Weather changes how many collisions happen and how people drive, and neither is measured here, so a similar share to dry weather does not mean bad weather is harmless. Descriptive only, never fed to the model.
 
 ## Limits you should say out loud
 - This is mostly **severity given that a collision was reported**. The per-mile views add exposure for vehicle types and for highway-authority areas, but the speed-limit, road-type and hour views still have no traffic or distance data, so "60 mph rural roads are worst" does not mean those roads are the most dangerous per mile. 70 mph roads show a lower share than 60 mph roads here, which is a reminder that road type and speed limit are tangled together.

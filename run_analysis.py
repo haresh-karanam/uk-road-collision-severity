@@ -13,6 +13,7 @@ import yeartrend as yt
 import recording as rc
 import urbanrural as ur
 import lightcond as lc
+import weather as wx
 import exposure as ex
 
 OUT = Path(__file__).parent / "outputs"
@@ -98,6 +99,12 @@ def main():
     lc_i = lc_all.set_index("light")["ksi_share"]
     print(f"light: KSI share {lc_i['Daylight']:.1%} daylight vs "
           f"{lc_i['Dark, lights unlit or none']:.1%} dark unlit")
+
+    wx_col = wx.load_collisions()
+    wx_w = wx.share_table(wx_col, "weather", wx.WEATHER_ORDER)
+    wx_s = wx.share_table(wx_col, "surface", wx.SURFACE_ORDER)
+    wx.chart_weather(wx_w, wx_s, OUT / "weather_severity.png")
+    print(f"weather: KSI share {wx_w['ksi_share'].min():.1%} to {wx_w['ksi_share'].max():.1%} across weather groups")
 
     miles = ex.gb_vehicle_miles()
     per_mile = ex.ksi_per_billion_miles(coll_labels, veh, miles)
