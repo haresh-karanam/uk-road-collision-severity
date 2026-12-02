@@ -14,6 +14,7 @@ import recording as rc
 import urbanrural as ur
 import lightcond as lc
 import weather as wx
+import roadclass as rcl
 import exposure as ex
 
 OUT = Path(__file__).parent / "outputs"
@@ -105,6 +106,12 @@ def main():
     wx_s = wx.share_table(wx_col, "surface", wx.SURFACE_ORDER)
     wx.chart_weather(wx_w, wx_s, OUT / "weather_severity.png")
     print(f"weather: KSI share {wx_w['ksi_share'].min():.1%} to {wx_w['ksi_share'].max():.1%} across weather groups")
+
+    rc_col = rcl.load_collisions()
+    rc_all = rcl.class_table(rc_col)
+    rcl.chart_roadclass(rc_all, rcl.class_table(rc_col, by_area=True), OUT / "road_class_severity.png")
+    rc_i = rc_all.set_index("road_class")["ksi_share"]
+    print(f"road class: KSI share {rc_i['B road']:.1%} B roads vs {rc_i['Motorway']:.1%} motorways")
 
     miles = ex.gb_vehicle_miles()
     per_mile = ex.ksi_per_billion_miles(coll_labels, veh, miles)
