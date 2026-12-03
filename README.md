@@ -18,7 +18,7 @@ DfT Road Safety Data (STATS19) collision, casualty and vehicle files for 2021, 2
 - The per-mile step also downloads DfT road traffic estimates (regional traffic by vehicle type, summed to Great Britain), accredited official statistics, Open Government Licence v3.0. Page: https://roadtraffic.dft.gov.uk/downloads
 
 ## Run it on a Mac
-Every run behind this README was done by the AI assistant, on Linux with Python 3.10: first in October 2026, then reproduced on 22 November 2026, 24 November 2026, 25 November 2026, and 26 November to 2 December 2026 (64 tests passing, full pipeline re-run on a fresh download of the DfT files, metrics unchanged). It has not been run on a Mac, so if a step fails there, the error message is the lead to follow.
+Every run behind this README was done by the AI assistant, on Linux with Python 3.10: first in October 2026, then reproduced on 22 November 2026, 24 November 2026, 25 November 2026, and 26 November to 3 December 2026 (68 tests passing, full pipeline re-run on a fresh download of the DfT files, metrics unchanged). It has not been run on a Mac, so if a step fails there, the error message is the lead to follow.
 
 Open Terminal in this folder.
 
@@ -26,7 +26,7 @@ Open Terminal in this folder.
     python3 -m venv .venv
     source .venv/bin/activate
     pip install -r requirements.txt
-    python -m pytest -q                # 64 tests, offline, a few seconds
+    python -m pytest -q                # 68 tests, offline, a few seconds
     python run_analysis.py             # downloads data, prints metrics, writes charts to outputs/
     streamlit run app.py               # opens the app in your browser
 
@@ -49,6 +49,7 @@ The first `run_analysis.py` or app start needs internet.
 | `lightcond.py` | Daylight vs darkness severity per collision, overall and urban/rural. Descriptive only. |
 | `weather.py` | Weather and road-surface severity per collision. Descriptive only. |
 | `roadclass.py` | Road-class (motorway, A, B, C, unclassified) severity per collision, overall and urban/rural. Descriptive only. |
+| `weekday.py` | Day-of-week collision counts and severity share, with a year-by-year check. Descriptive only. |
 | `exposure.py` | Per-mile view: fatal/serious involvement per billion vehicle-miles, joining DfT traffic estimates. Descriptive only. |
 | `tests/test_roadrisk.py` | Tests on synthetic data shaped like the DfT file. |
 | `tests/test_lamap.py` | Tests for the map: code folding, dropped codes, thin-authority rule, intervals. |
@@ -61,6 +62,7 @@ The first `run_analysis.py` or app start needs internet.
 | `tests/test_lightcond.py` | Tests for the light view: code grouping, dropped codes, min_n rule, intervals. |
 | `tests/test_weather.py` | Tests for the weather view: code grouping, dropped codes, min_n rule, intervals. |
 | `tests/test_roadclass.py` | Tests for the road-class view: code grouping, dropped codes, order, min_n rule, intervals. |
+| `tests/test_weekday.py` | Tests for the weekday view: Monday-first order, the Sunday code, intervals, year split. |
 | `tests/test_exposure.py` | Tests for the per-mile view: traffic summing, group merging, rate intervals. |
 | `outputs/` | Charts and metrics from the most recent run, so you can see results before running anything. |
 
@@ -157,6 +159,13 @@ One honest caveat: this is severity per collision, not the chance of a collision
 In 2021-2023 the fatal/serious share was highest on B roads (25.7% of 38,800 collisions), then A roads and unclassified roads (both 23.3%), motorways (20.9%) and C roads (18.9%). The second panel splits urban from rural, and most of the picture is rural: rural B roads reach 32.0% and rural A roads 29.4%, against 21.9% and 20.1% for the urban version of each. Motorways are the exception, with almost no urban/rural gap (21.0% rural, 20.5% urban, the urban group being small at 1,645 collisions).
 
 One honest caveat: this is severity per collision, not risk per mile. The traffic data in this project is not split by road class here, so nothing says B roads are the most dangerous per mile driven. Road classes also differ in speed, vehicle mix and how rural they are. Descriptive only, never fed to the model.
+
+## Day of the week: severity per collision
+`run_analysis.py` also writes `outputs/weekday_severity.png` (via `weekday.py`), showing reported collisions and the fatal/serious share for each day of the week.
+
+Reported collisions peak on Friday (52,056 in 2021-2023) and are fewest on Sunday (35,196). Severity runs the other way at the weekend: 26.3% of Sunday collisions and 25.4% of Saturday ones were fatal or serious, against 22.0% to 22.9% on weekdays. The pattern holds in each year separately (Sunday 25.3%, 26.8% and 26.9% in 2021, 2022 and 2023, against 21.2% to 23.8% on weekdays), so it is not a pooling artefact.
+
+One honest caveat: this is severity per collision, not risk per mile. Weekends differ in the time of day, the mix of road users and the amount of traffic, none of which is controlled here, so it does not show that the day itself is the cause. Descriptive only, never fed to the model.
 
 ## Limits you should say out loud
 - This is mostly **severity given that a collision was reported**. The per-mile views add exposure for vehicle types and for highway-authority areas, but the speed-limit, road-type and hour views still have no traffic or distance data, so "60 mph rural roads are worst" does not mean those roads are the most dangerous per mile. 70 mph roads show a lower share than 60 mph roads here, which is a reminder that road type and speed limit are tangled together.

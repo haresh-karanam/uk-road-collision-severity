@@ -15,6 +15,7 @@ import urbanrural as ur
 import lightcond as lc
 import weather as wx
 import roadclass as rcl
+import weekday as wd
 import exposure as ex
 
 OUT = Path(__file__).parent / "outputs"
@@ -112,6 +113,12 @@ def main():
     rcl.chart_roadclass(rc_all, rcl.class_table(rc_col, by_area=True), OUT / "road_class_severity.png")
     rc_i = rc_all.set_index("road_class")["ksi_share"]
     print(f"road class: KSI share {rc_i['B road']:.1%} B roads vs {rc_i['Motorway']:.1%} motorways")
+
+    wd_col = wd.load_collisions()
+    wd_t = wd.day_table(wd_col)
+    wd.chart_weekday(wd_t, OUT / "weekday_severity.png")
+    wd_i = wd_t.set_index("day")["ksi_share"]
+    print(f"weekday: KSI share {wd_i['Sun']:.1%} Sunday vs {wd_i['Tue']:.1%} Tuesday")
 
     miles = ex.gb_vehicle_miles()
     per_mile = ex.ksi_per_billion_miles(coll_labels, veh, miles)
