@@ -18,7 +18,7 @@ DfT Road Safety Data (STATS19) collision, casualty and vehicle files for 2021, 2
 - The per-mile step also downloads DfT road traffic estimates (regional traffic by vehicle type, summed to Great Britain), accredited official statistics, Open Government Licence v3.0. Page: https://roadtraffic.dft.gov.uk/downloads
 
 ## Run it on a Mac
-Every run behind this README was done by the AI assistant, on Linux with Python 3.10: first in October 2026, then reproduced on 22 November 2026, 24 November 2026, 25 November 2026, and 26 November to 3 December 2026 (68 tests passing, full pipeline re-run on a fresh download of the DfT files, metrics unchanged). It has not been run on a Mac, so if a step fails there, the error message is the lead to follow.
+Every run behind this README was done by the AI assistant, on Linux with Python 3.10: first in October 2026, then reproduced on 22 November 2026, 24 November 2026, 25 November 2026, and 26 November to 4 December 2026 (73 tests passing, full pipeline re-run on a fresh download of the DfT files, metrics unchanged). It has not been run on a Mac, so if a step fails there, the error message is the lead to follow.
 
 Open Terminal in this folder.
 
@@ -26,7 +26,7 @@ Open Terminal in this folder.
     python3 -m venv .venv
     source .venv/bin/activate
     pip install -r requirements.txt
-    python -m pytest -q                # 68 tests, offline, a few seconds
+    python -m pytest -q                # 73 tests, offline, a few seconds
     python run_analysis.py             # downloads data, prints metrics, writes charts to outputs/
     streamlit run app.py               # opens the app in your browser
 
@@ -50,6 +50,7 @@ The first `run_analysis.py` or app start needs internet.
 | `weather.py` | Weather and road-surface severity per collision. Descriptive only. |
 | `roadclass.py` | Road-class (motorway, A, B, C, unclassified) severity per collision, overall and urban/rural. Descriptive only. |
 | `weekday.py` | Day-of-week collision counts and severity share, with a year-by-year check. Descriptive only. |
+| `adjusted.py` | DfT's severity-adjusted series compared with the raw serious share, per year and by recording system. Descriptive only. |
 | `exposure.py` | Per-mile view: fatal/serious involvement per billion vehicle-miles, joining DfT traffic estimates. Descriptive only. |
 | `tests/test_roadrisk.py` | Tests on synthetic data shaped like the DfT file. |
 | `tests/test_lamap.py` | Tests for the map: code folding, dropped codes, thin-authority rule, intervals. |
@@ -63,6 +64,7 @@ The first `run_analysis.py` or app start needs internet.
 | `tests/test_weather.py` | Tests for the weather view: code grouping, dropped codes, min_n rule, intervals. |
 | `tests/test_roadclass.py` | Tests for the road-class view: code grouping, dropped codes, order, min_n rule, intervals. |
 | `tests/test_weekday.py` | Tests for the weekday view: Monday-first order, the Sunday code, intervals, year split. |
+| `tests/test_adjusted.py` | Tests for the adjusted view: fatal handling, year shares, rise in points, system split, loader filters. |
 | `tests/test_exposure.py` | Tests for the per-mile view: traffic summing, group merging, rate intervals. |
 | `outputs/` | Charts and metrics from the most recent run, so you can see results before running anything. |
 
@@ -123,7 +125,7 @@ Two honest wrinkles: urban miles understate how much exposure happens in cities 
 ## Three years of change
 `run_analysis.py` also writes `outputs/year_trend.png`: the three years kept separate, as severity share of collisions and as KSI per billion vehicle-miles. Every other view in this project pools 2021-2023; this one shows whether pooling hides a trend.
 
-Two different stories emerge. The severity share of reported collisions rose from 22.5% (2021) to 23.9% (2023). But per mile travelled, fatal/serious collisions were essentially flat: 76.5, 77.0 and 75.5 per billion vehicle-miles. 2021 traffic was still COVID-depressed (297.6 billion vehicle-miles against 330.8 in 2023), which is why the per-mile panel is the fairer comparison. The rising serious share is consistent with the recording change already in the limits below: as police forces adopted injury-based reporting through this period, more casualties were classified as serious, so at least part of that rise is the paperwork, not the roads. Descriptive only, never fed to the model. The next section measures that recording change directly.
+Two different stories emerge. The severity share of reported collisions rose from 22.5% (2021) to 23.9% (2023). But per mile travelled, fatal/serious collisions were essentially flat: 76.5, 77.0 and 75.5 per billion vehicle-miles. 2021 traffic was still COVID-depressed (297.6 billion vehicle-miles against 330.8 in 2023), which is why the per-mile panel is the fairer comparison. The rising serious share is consistent with the recording change already in the limits below: as police forces adopted injury-based reporting through this period, more casualties were classified as serious, so some of that rise is the paperwork, not the roads (the adjusted-severity section below measures how much: a seventh of it). Descriptive only, never fed to the model. The next section measures that recording change directly.
 
 ## The recording change, measured
 `run_analysis.py` also writes `outputs/recording_change.png`, using the casualty file's own `casualty_injury_based` flag, which says whether a casualty was recorded through an injury-based system (CRASH and similar) or by officer judgement.
@@ -166,6 +168,13 @@ One honest caveat: this is severity per collision, not risk per mile. The traffi
 Reported collisions peak on Friday (52,056 in 2021-2023) and are fewest on Sunday (35,196). Severity runs the other way at the weekend: 26.3% of Sunday collisions and 25.4% of Saturday ones were fatal or serious, against 22.0% to 22.9% on weekdays. The pattern holds in each year separately (Sunday 25.3%, 26.8% and 26.9% in 2021, 2022 and 2023, against 21.2% to 23.8% on weekdays), so it is not a pooling artefact.
 
 One honest caveat: this is severity per collision, not risk per mile. Weekends differ in the time of day, the mix of road users and the amount of traffic, none of which is controlled here, so it does not show that the day itself is the cause. Descriptive only, never fed to the model.
+
+## DfT's severity adjustment, compared
+`run_analysis.py` also writes `outputs/adjusted_severity.png` (via `adjusted.py`). DfT publishes an adjusted severity for every collision, the probability it would have been slight or serious had it been recorded on the injury-based basis ([guide](https://www.gov.uk/government/publications/guide-to-severity-adjustments-for-reported-road-casualty-statistics/guide-to-severity-adjustments-for-reported-road-casualties-great-britain)). Fatal collisions carry zero for both, and every other collision has the two summing to one, so the adjusted fatal-or-serious probability of a collision is one minus its adjusted slight probability. The project keeps these columns out of the model (leakage); here they are only used to describe.
+
+The adjustment lifts the level, because officer-judgement collisions are rescaled upwards: the 2023 serious share is 23.9% raw and 25.1% adjusted, and for officer-judgement collisions 19.2% raw and 21.7% adjusted. Injury-based collisions are unchanged (28.0% in 2023). But it removes only a small part of the rise. The raw share rose 1.43 points from 2021 to 2023 (22.5% to 23.9%) and the adjusted share rose 1.22 points (23.9% to 25.1%). So the recording change measured in the previous section explains a little of the rise in the serious share, not most of it: the adjusted series still rises. This corrects the earlier wording in "Three years of change", which said the rise is consistent with the recording change; it is, but only for about a seventh of it.
+
+One honest caveat: the adjusted figure is DfT's modelled estimate, not an observation, and only its change over time is comparable with raw. No interval is drawn on it, because it is a probability-weighted average and DfT does not publish its uncertainty. Descriptive only, never fed to the model.
 
 ## Limits you should say out loud
 - This is mostly **severity given that a collision was reported**. The per-mile views add exposure for vehicle types and for highway-authority areas, but the speed-limit, road-type and hour views still have no traffic or distance data, so "60 mph rural roads are worst" does not mean those roads are the most dangerous per mile. 70 mph roads show a lower share than 60 mph roads here, which is a reminder that road type and speed limit are tangled together.

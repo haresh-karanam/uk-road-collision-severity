@@ -16,6 +16,7 @@ import lightcond as lc
 import weather as wx
 import roadclass as rcl
 import weekday as wd
+import adjusted as adj
 import exposure as ex
 
 OUT = Path(__file__).parent / "outputs"
@@ -119,6 +120,12 @@ def main():
     wd.chart_weekday(wd_t, OUT / "weekday_severity.png")
     wd_i = wd_t.set_index("day")["ksi_share"]
     print(f"weekday: KSI share {wd_i['Sun']:.1%} Sunday vs {wd_i['Tue']:.1%} Tuesday")
+
+    adj_col = adj.load_collisions()
+    adj_y = adj.year_table(adj_col)
+    adj.chart_adjusted(adj_y, adj.system_table(adj_col), OUT / "adjusted_severity.png")
+    print(f"adjusted: serious share rose {adj.rise(adj_y, 'raw'):+.2f} pts raw, "
+          f"{adj.rise(adj_y, 'adjusted'):+.2f} pts after DfT adjustment")
 
     miles = ex.gb_vehicle_miles()
     per_mile = ex.ksi_per_billion_miles(coll_labels, veh, miles)
