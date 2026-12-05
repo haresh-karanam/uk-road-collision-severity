@@ -18,7 +18,7 @@ DfT Road Safety Data (STATS19) collision, casualty and vehicle files for 2021, 2
 - The per-mile step also downloads DfT road traffic estimates (regional traffic by vehicle type, summed to Great Britain), accredited official statistics, Open Government Licence v3.0. Page: https://roadtraffic.dft.gov.uk/downloads
 
 ## Run it on a Mac
-Every run behind this README was done by the AI assistant, on Linux with Python 3.10: first in October 2026, then reproduced on 22 November 2026, 24 November 2026, 25 November 2026, and 26 November to 4 December 2026 (73 tests passing, full pipeline re-run on a fresh download of the DfT files, metrics unchanged). It has not been run on a Mac, so if a step fails there, the error message is the lead to follow.
+Every run behind this README was done by the AI assistant, on Linux with Python 3.10: first in October 2026, then reproduced on 22 November 2026, 24 November 2026, 25 November 2026, and 26 November to 5 December 2026 (77 tests passing, full pipeline re-run on a fresh download of the DfT files, metrics unchanged). It has not been run on a Mac, so if a step fails there, the error message is the lead to follow.
 
 Open Terminal in this folder.
 
@@ -26,7 +26,7 @@ Open Terminal in this folder.
     python3 -m venv .venv
     source .venv/bin/activate
     pip install -r requirements.txt
-    python -m pytest -q                # 73 tests, offline, a few seconds
+    python -m pytest -q                # 77 tests, offline, a few seconds
     python run_analysis.py             # downloads data, prints metrics, writes charts to outputs/
     streamlit run app.py               # opens the app in your browser
 
@@ -42,6 +42,7 @@ The first `run_analysis.py` or app start needs internet.
 | `lamap.py` | Local-authority severity map: ONS boundaries, the 2022-to-2023 code lookup, and the choropleth. |
 | `lamiles.py` | Per-mile map: KSI collisions per billion vehicle-miles by highway authority, joining DfT local-authority traffic estimates. |
 | `whorisk.py` | Who-is-involved views: fatal share by casualty age band, fatal/serious share by vehicle type. Descriptive only. |
+| `casualtymode.py` | Casualty-mode view: of all casualties in each road-user group, the share killed or seriously injured, and the fatal share among those. Descriptive only. |
 | `whhurt.py` | Who-gets-hurt view: the fatal/serious casualty mix by road-user type, London against the rest of GB. Descriptive only. |
 | `yeartrend.py` | Three-year trend: severity share and per-mile KSI by year, with the COVID and recording caveats. Descriptive only. |
 | `recording.py` | The recording change measured directly: injury-based adoption by year, KSI share by recording system. Descriptive only. |
@@ -56,6 +57,7 @@ The first `run_analysis.py` or app start needs internet.
 | `tests/test_lamap.py` | Tests for the map: code folding, dropped codes, thin-authority rule, intervals. |
 | `tests/test_lamiles.py` | Tests for the per-mile map: district-to-county folding, the Cumbria quirk, rate intervals. |
 | `tests/test_whorisk.py` | Tests for the who-is-involved views on synthetic casualty and vehicle frames. |
+| `tests/test_casualtymode.py` | Tests for the casualty-mode view: KSI and fatal shares, min_n rule, order, year split, loader. |
 | `tests/test_whhurt.py` | Tests for the casualty-mix view: road-user grouping, London split, intervals. |
 | `tests/test_yeartrend.py` | Tests for the trend view: yearly aggregation, traffic joining, intervals. |
 | `tests/test_recording.py` | Tests for the recording view: KSI flag logic, adoption shares, intervals. |
@@ -175,6 +177,13 @@ One honest caveat: this is severity per collision, not risk per mile. Weekends d
 The adjustment lifts the level, because officer-judgement collisions are rescaled upwards: the 2023 serious share is 23.9% raw and 25.1% adjusted, and for officer-judgement collisions 19.2% raw and 21.7% adjusted. Injury-based collisions are unchanged (28.0% in 2023). But it removes only a small part of the rise. The raw share rose 1.43 points from 2021 to 2023 (22.5% to 23.9%) and the adjusted share rose 1.22 points (23.9% to 25.1%). So the recording change measured in the previous section explains a little of the rise in the serious share, not most of it: the adjusted series still rises. This corrects the earlier wording in "Three years of change", which said the rise is consistent with the recording change; it is, but only for about a seventh of it.
 
 One honest caveat: the adjusted figure is DfT's modelled estimate, not an observation, and only its change over time is comparable with raw. No interval is drawn on it, because it is a probability-weighted average and DfT does not publish its uncertainty. Descriptive only, never fed to the model.
+
+## Casualty mode: how often each road user is badly hurt
+`run_analysis.py` also writes `outputs/casualty_mode_severity.png` (via `casualtymode.py`). "Who gets hurt" shows which road users make up the fatal and serious casualties; this view asks the other way round: of everyone hurt in a group, what share was killed or seriously injured?
+
+Across 2021-2023, 32.6% of motorcyclist casualties (49,759) and 30.7% of pedestrian casualties (55,244) were fatal or serious, and 24.5% of pedal cyclists (47,150), against 14.0% of car or taxi occupants (217,455), 16.1% of goods vehicle occupants and 12.9% of bus or coach occupants. The ordering at the top holds in each year separately (pedestrians 29.8%, 30.6% and 31.8%; motorcyclists 32.6%, 33.0% and 32.1% in 2021, 2022 and 2023). Among the fatal-or-serious casualties, the share who died ranges from 1.7% (bus or coach, wide interval, only 6,800 casualties) to 8.7% (goods vehicle occupants).
+
+Honest caveats: casualties are people reported as injured, and minor injuries are probably under-reported more for cyclists and pedestrians than for car occupants, which would push their severity share up. This is severity given a casualty, not risk per mile or per journey, and severity recording changed during these years. Descriptive only, never fed to the model.
 
 ## Limits you should say out loud
 - This is mostly **severity given that a collision was reported**. The per-mile views add exposure for vehicle types and for highway-authority areas, but the speed-limit, road-type and hour views still have no traffic or distance data, so "60 mph rural roads are worst" does not mean those roads are the most dangerous per mile. 70 mph roads show a lower share than 60 mph roads here, which is a reminder that road type and speed limit are tangled together.

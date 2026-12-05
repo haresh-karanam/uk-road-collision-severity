@@ -17,6 +17,7 @@ import weather as wx
 import roadclass as rcl
 import weekday as wd
 import adjusted as adj
+import casualtymode as cm
 import exposure as ex
 
 OUT = Path(__file__).parent / "outputs"
@@ -126,6 +127,11 @@ def main():
     adj.chart_adjusted(adj_y, adj.system_table(adj_col), OUT / "adjusted_severity.png")
     print(f"adjusted: serious share rose {adj.rise(adj_y, 'raw'):+.2f} pts raw, "
           f"{adj.rise(adj_y, 'adjusted'):+.2f} pts after DfT adjustment")
+
+    cm_cas = cm.load_casualties()
+    cm_t = cm.mode_table(cm_cas)
+    cm.chart_modes(cm_t, OUT / "casualty_mode_severity.png")
+    print("casualty mode: KSI share " + ", ".join(f"{g} {s:.1%}" for g, s in zip(cm_t["group"], cm_t["ksi_share"])))
 
     miles = ex.gb_vehicle_miles()
     per_mile = ex.ksi_per_billion_miles(coll_labels, veh, miles)
