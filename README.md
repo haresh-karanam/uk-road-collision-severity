@@ -18,7 +18,7 @@ DfT Road Safety Data (STATS19) collision, casualty and vehicle files for 2021, 2
 - The per-mile step also downloads DfT road traffic estimates (regional traffic by vehicle type, summed to Great Britain), accredited official statistics, Open Government Licence v3.0. Page: https://roadtraffic.dft.gov.uk/downloads
 
 ## Run it on a Mac
-Every run behind this README was done by the AI assistant, on Linux with Python 3.10: first in October 2026, then reproduced on 22 November 2026, 24 November 2026, 25 November 2026, and 26 November to 5 December 2026 (77 tests passing, full pipeline re-run on a fresh download of the DfT files, metrics unchanged). It has not been run on a Mac, so if a step fails there, the error message is the lead to follow.
+Every run behind this README was done by the AI assistant, on Linux with Python 3.10: first in October 2026, then reproduced on 22 November 2026, 24 November 2026, 25 November 2026, and 26 November to 6 December 2026 (82 tests passing, full pipeline re-run on a fresh download of the DfT files, metrics unchanged). It has not been run on a Mac, so if a step fails there, the error message is the lead to follow.
 
 Open Terminal in this folder.
 
@@ -26,7 +26,7 @@ Open Terminal in this folder.
     python3 -m venv .venv
     source .venv/bin/activate
     pip install -r requirements.txt
-    python -m pytest -q                # 77 tests, offline, a few seconds
+    python -m pytest -q                # 82 tests, offline, a few seconds
     python run_analysis.py             # downloads data, prints metrics, writes charts to outputs/
     streamlit run app.py               # opens the app in your browser
 
@@ -43,6 +43,7 @@ The first `run_analysis.py` or app start needs internet.
 | `lamiles.py` | Per-mile map: KSI collisions per billion vehicle-miles by highway authority, joining DfT local-authority traffic estimates. |
 | `whorisk.py` | Who-is-involved views: fatal share by casualty age band, fatal/serious share by vehicle type. Descriptive only. |
 | `casualtymode.py` | Casualty-mode view: of all casualties in each road-user group, the share killed or seriously injured, and the fatal share among those. Descriptive only. |
+| `policeforce.py` | Police-force view: each force's reported KSI share of collisions next to its injury-based recording share, alphabetical with a rank correlation. Descriptive only. |
 | `whhurt.py` | Who-gets-hurt view: the fatal/serious casualty mix by road-user type, London against the rest of GB. Descriptive only. |
 | `yeartrend.py` | Three-year trend: severity share and per-mile KSI by year, with the COVID and recording caveats. Descriptive only. |
 | `recording.py` | The recording change measured directly: injury-based adoption by year, KSI share by recording system. Descriptive only. |
@@ -58,6 +59,7 @@ The first `run_analysis.py` or app start needs internet.
 | `tests/test_lamiles.py` | Tests for the per-mile map: district-to-county folding, the Cumbria quirk, rate intervals. |
 | `tests/test_whorisk.py` | Tests for the who-is-involved views on synthetic casualty and vehicle frames. |
 | `tests/test_casualtymode.py` | Tests for the casualty-mode view: KSI and fatal shares, min_n rule, order, year split, loader. |
+| `tests/test_policeforce.py` | Tests for the police-force view: KSI and adoption shares, min_n rule, name fallback, rank correlation, casualty-to-force join. |
 | `tests/test_whhurt.py` | Tests for the casualty-mix view: road-user grouping, London split, intervals. |
 | `tests/test_yeartrend.py` | Tests for the trend view: yearly aggregation, traffic joining, intervals. |
 | `tests/test_recording.py` | Tests for the recording view: KSI flag logic, adoption shares, intervals. |
@@ -185,6 +187,13 @@ Across 2021-2023, 32.6% of motorcyclist casualties (49,759) and 30.7% of pedestr
 
 Honest caveats: casualties are people reported as injured, and minor injuries are probably under-reported more for cyclists and pedestrians than for car occupants, which would push their severity share up. This is severity given a casualty, not risk per mile or per journey, and severity recording changed during these years. Descriptive only, never fed to the model.
 
+## Police forces: recorded severity next to recording practice
+`run_analysis.py` also writes `outputs/police_force_recording.png` (via `policeforce.py`). The recording-change section showed nationally that injury-based records are more often classed serious; this view puts each force's reported KSI share of collisions next to the share of its casualties recorded through an injury-based system, in alphabetical order, so it reads as a comparison, not a league table.
+
+The 44 forces differ widely on both measures. Reported KSI share runs from 15.1% (Avon and Somerset) to 41.6% (Scotland, whose collisions all sit under one code and are all injury-based). Adoption is near-binary: 26 forces record almost all casualties through injury-based systems (pooled KSI share 27.1%), 18 record almost none that way (pooled 19.1%), and only Dyfed-Powys (24.3%) and Nottinghamshire (68.7%) sit between. The rank correlation between adoption and recorded severity is +0.29.
+
+Honest reading: recording explains part of the spread, not most of it. The highest shares after Scotland include North Wales (32.9%), Gwent (32.5%) and Durham (35.3%): the Welsh forces record by officer judgement, so their high shares fit rural road mix rather than recording practice, and Durham is injury-based. Equally, fully injury-based West Midlands (19.0%) and Kent (20.2%) sit near the bottom. Adoption is not randomly assigned, so the +0.29 correlation mixes recording with which forces adopted. This is the descriptive picture a multilevel model (in the ideas below) would need to separate. Descriptive only, never fed to the model.
+
 ## Limits you should say out loud
 - This is mostly **severity given that a collision was reported**. The per-mile views add exposure for vehicle types and for highway-authority areas, but the speed-limit, road-type and hour views still have no traffic or distance data, so "60 mph rural roads are worst" does not mean those roads are the most dangerous per mile. 70 mph roads show a lower share than 60 mph roads here, which is a reminder that road type and speed limit are tangled together.
 - Associations only. Nothing here shows that changing a speed limit would change outcomes.
@@ -193,9 +202,9 @@ Honest caveats: casualties are people reported as injured, and minor injuries ar
 - Three years only; 2020 is excluded because its file format was not checked.
 
 ## Ideas to make it yours
-Compare police forces with a multilevel model; bring in casualty mode and hospital data to separate collision rate from injury severity further.
+Start from the police-force view and fit a multilevel model that separates recording practice from road mix; bring in casualty mode and hospital data to separate collision rate from injury severity further.
 
 ## Assistance and attribution
-This project was created with the help of an AI assistant (Instinct), which wrote the code, tests and this README from the brief above, and which ran and verified every result quoted here (most recently on 28 November 2026). Say that plainly if asked. Before presenting it, run it, read `roadrisk.py` until you can explain each step, change something and see what breaks. Do not claim analysis you cannot explain.
+This project was created with the help of an AI assistant (Instinct), which wrote the code, tests and this README from the brief above, and which ran and verified every result quoted here (most recently on 6 December 2026). Say that plainly if asked. Before presenting it, run it, read `roadrisk.py` until you can explain each step, change something and see what breaks. Do not claim analysis you cannot explain.
 
 Data: DfT Road Safety Data, Open Government Licence v3.0. Code: your own to licence as you choose.

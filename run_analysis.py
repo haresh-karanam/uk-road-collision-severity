@@ -19,6 +19,7 @@ import weekday as wd
 import adjusted as adj
 import casualtymode as cm
 import exposure as ex
+import policeforce as pfmod
 
 OUT = Path(__file__).parent / "outputs"
 
@@ -132,6 +133,12 @@ def main():
     cm_t = cm.mode_table(cm_cas)
     cm.chart_modes(cm_t, OUT / "casualty_mode_severity.png")
     print("casualty mode: KSI share " + ", ".join(f"{g} {s:.1%}" for g, s in zip(cm_t["group"], cm_t["ksi_share"])))
+
+    pf_ksi = pfmod.force_ksi_table(pfmod.load_collisions())
+    pf_rec = pfmod.force_recording_table(pfmod.load_flagged())
+    pfmod.chart_forces(pf_ksi, pf_rec, OUT / "police_force_recording.png")
+    print(f"police forces: {len(pf_ksi)} forces, rank correlation with adoption "
+          f"{pfmod.rank_correlation(pf_ksi, pf_rec):+.2f}")
 
     miles = ex.gb_vehicle_miles()
     per_mile = ex.ksi_per_billion_miles(coll_labels, veh, miles)
