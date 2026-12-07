@@ -19,6 +19,7 @@ import weekday as wd
 import adjusted as adj
 import casualtymode as cm
 import exposure as ex
+import monthly as mo
 import policeforce as pfmod
 
 OUT = Path(__file__).parent / "outputs"
@@ -139,6 +140,14 @@ def main():
     pfmod.chart_forces(pf_ksi, pf_rec, OUT / "police_force_recording.png")
     print(f"police forces: {len(pf_ksi)} forces, rank correlation with adoption "
           f"{pfmod.rank_correlation(pf_ksi, pf_rec):+.2f}")
+
+    mo_col = mo.load_collisions()
+    mo_t = mo.month_table(mo_col)
+    mo.chart_months(mo_t, OUT / "monthly_severity.png")
+    mo_i = mo_t.set_index("name")["ksi_share"]
+    print(f"monthly: volume {int(mo_t['collisions'].min()):,} (Feb) to "
+          f"{int(mo_t['collisions'].max()):,} (Nov); KSI share {mo_i.min():.1%} (Jan) "
+          f"to {mo_i.max():.1%} (Aug)")
 
     miles = ex.gb_vehicle_miles()
     per_mile = ex.ksi_per_billion_miles(coll_labels, veh, miles)
