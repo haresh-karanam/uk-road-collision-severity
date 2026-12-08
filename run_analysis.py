@@ -20,6 +20,7 @@ import adjusted as adj
 import casualtymode as cm
 import exposure as ex
 import monthly as mo
+import monthmix as mmx
 import policeforce as pfmod
 
 OUT = Path(__file__).parent / "outputs"
@@ -148,6 +149,14 @@ def main():
     print(f"monthly: volume {int(mo_t['collisions'].min()):,} (Feb) to "
           f"{int(mo_t['collisions'].max()):,} (Nov); KSI share {mo_i.min():.1%} (Jan) "
           f"to {mo_i.max():.1%} (Aug)")
+
+    mm_cas = mmx.load_casualties()
+    mm_vru = mmx.vru_table(mm_cas)
+    mm_mg = mmx.month_group_table(mm_cas)
+    mmx.chart_mix(mm_vru, mm_mg, OUT / "monthly_casualty_mix.png")
+    mm_d = mmx.decompose(mm_cas)
+    print(f"month mix: Jan-to-Aug rise {mm_d['rise']:.1%} = mix {mm_d['mix']:.1%} "
+          f"+ within-group {mm_d['within']:.1%}")
 
     miles = ex.gb_vehicle_miles()
     per_mile = ex.ksi_per_billion_miles(coll_labels, veh, miles)

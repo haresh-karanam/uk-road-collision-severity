@@ -18,7 +18,7 @@ DfT Road Safety Data (STATS19) collision, casualty and vehicle files for 2021, 2
 - The per-mile step also downloads DfT road traffic estimates (regional traffic by vehicle type, summed to Great Britain), accredited official statistics, Open Government Licence v3.0. Page: https://roadtraffic.dft.gov.uk/downloads
 
 ## Run it on a Mac
-Every run behind this README was done by the AI assistant, on Linux with Python 3.10: first in October 2026, then reproduced on 22 November 2026, 24 November 2026, 25 November 2026, and 26 November to 7 December 2026 (86 tests passing, full pipeline re-run on a fresh download of the DfT files, metrics unchanged). It has not been run on a Mac, so if a step fails there, the error message is the lead to follow.
+Every run behind this README was done by the AI assistant, on Linux with Python 3.10: first in October 2026, then reproduced on 22 November 2026, 24 November 2026, 25 November 2026, and 26 November to 8 December 2026 (91 tests passing, full pipeline re-run on a fresh download of the DfT files, metrics unchanged). It has not been run on a Mac, so if a step fails there, the error message is the lead to follow.
 
 Open Terminal in this folder.
 
@@ -26,7 +26,7 @@ Open Terminal in this folder.
     python3 -m venv .venv
     source .venv/bin/activate
     pip install -r requirements.txt
-    python -m pytest -q                # 86 tests, offline, a few seconds
+    python -m pytest -q                # 91 tests, offline, a few seconds
     python run_analysis.py             # downloads data, prints metrics, writes charts to outputs/
     streamlit run app.py               # opens the app in your browser
 
@@ -45,6 +45,7 @@ The first `run_analysis.py` or app start needs internet.
 | `casualtymode.py` | Casualty-mode view: of all casualties in each road-user group, the share killed or seriously injured, and the fatal share among those. Descriptive only. |
 | `policeforce.py` | Police-force view: each force's reported KSI share of collisions next to its injury-based recording share, alphabetical with a rank correlation. Descriptive only. |
 | `monthly.py` | Calendar-month view: reported collisions per month next to the share fatal or serious, with a per-year seasonal check. Descriptive only. |
+| `monthmix.py` | Monthly casualty-mix view: vulnerable-road-user share by month, within-group severity by month, and a shift-share decomposition. Descriptive only. |
 | `whhurt.py` | Who-gets-hurt view: the fatal/serious casualty mix by road-user type, London against the rest of GB. Descriptive only. |
 | `yeartrend.py` | Three-year trend: severity share and per-mile KSI by year, with the COVID and recording caveats. Descriptive only. |
 | `recording.py` | The recording change measured directly: injury-based adoption by year, KSI share by recording system. Descriptive only. |
@@ -62,6 +63,7 @@ The first `run_analysis.py` or app start needs internet.
 | `tests/test_casualtymode.py` | Tests for the casualty-mode view: KSI and fatal shares, min_n rule, order, year split, loader. |
 | `tests/test_policeforce.py` | Tests for the police-force view: KSI and adoption shares, min_n rule, name fallback, rank correlation, casualty-to-force join. |
 | `tests/test_monthly.py` | Tests for the month view: date parsing, unparsed dates dropped, min_n rule, per-year split, chart. |
+| `tests/test_monthmix.py` | Tests for the month-mix view: VRU share, min_n rule, shift-share decomposition identity, casualty-to-month join, chart. |
 | `tests/test_whhurt.py` | Tests for the casualty-mix view: road-user grouping, London split, intervals. |
 | `tests/test_yeartrend.py` | Tests for the trend view: yearly aggregation, traffic joining, intervals. |
 | `tests/test_recording.py` | Tests for the recording view: KSI flag logic, adoption shares, intervals. |
@@ -201,7 +203,14 @@ Honest reading: recording explains part of the spread, not most of it. The highe
 
 The two panels tell different stories. Volume is lowest in February (20,487, about two thirds of a peak month) and broadly high from May to November (peaks of 28,722 in June and 28,728 in November). Severity moves the other way: the KSI share is lowest in January (22.0%) and February (22.1%) and climbs to a peak in August (24.8%). The summer peak is not one odd year: the highest month is August in 2021 (24.0%), July in 2022 (25.1%) and August in 2023 (25.5%), and the lowest is a winter month in all three years.
 
-Honest caveats: counts are reported collisions, not adjusted for monthly traffic, so a busy month is not necessarily more dangerous per mile. A plausible driver of the summer severity peak is the traffic mix - more motorcycles, cycles and pedestrians in summer, and the who-gets-hurt view shows their casualties are more often serious - but that is not tested here. Severity recording changed over these years, which raises all months together rather than creating the seasonal swing. Descriptive only, never fed to the model.
+Honest caveats: counts are reported collisions, not adjusted for monthly traffic, so a busy month is not necessarily more dangerous per mile. A plausible driver of the summer severity peak is the traffic mix - more motorcycles, cycles and pedestrians in summer, and the who-gets-hurt view shows their casualties are more often serious. The next section tests that. Severity recording changed over these years, which raises all months together rather than creating the seasonal swing. Descriptive only, never fed to the model.
+
+## Why summer is worse: casualty mix, tested
+`run_analysis.py` also writes `outputs/monthly_casualty_mix.png` (via `monthmix.py`), testing the traffic-mix hypothesis from the month view in two parts: the vulnerable-road-user (pedestrian, cyclist, motorcyclist) share of casualties by month, and the KSI share within each road-user group by month.
+
+Both move, but one moves much more. The vulnerable share does rise from 35.0% of casualties in December to 41.5% in June and 41.3% in September. Yet within groups, motorcyclist casualties are far more often serious in summer: 26% in January against 38% in August, while pedal cyclists move only a little (23% to 27%) and pedestrians (around 30%) and car occupants (around 14%) show no season. A shift-share decomposition of the January-to-August rise in casualty-level KSI share (+2.1 points) puts +0.3 points on the changing mix and +1.8 points on within-group severity, mostly motorcyclists. So the summer peak is mostly not that different people get hurt; it is that the same kind of casualty - above all a motorcyclist - is more often badly hurt in summer. One plausible reason is trip mix (longer, faster leisure rides in summer), which the data cannot confirm; it is stated as a possibility, not a finding.
+
+Honest caveats: casualties are people reported as injured, the decomposition is arithmetic on two months rather than a causal estimate, and severity recording changed over the period, raising all months together. Descriptive only, never fed to the model.
 
 ## Limits you should say out loud
 - This is mostly **severity given that a collision was reported**. The per-mile views add exposure for vehicle types and for highway-authority areas, but the speed-limit, road-type and hour views still have no traffic or distance data, so "60 mph rural roads are worst" does not mean those roads are the most dangerous per mile. 70 mph roads show a lower share than 60 mph roads here, which is a reminder that road type and speed limit are tangled together.
@@ -214,6 +223,6 @@ Honest caveats: counts are reported collisions, not adjusted for monthly traffic
 Start from the police-force view and fit a multilevel model that separates recording practice from road mix; bring in casualty mode and hospital data to separate collision rate from injury severity further.
 
 ## Assistance and attribution
-This project was created with the help of an AI assistant (Instinct), which wrote the code, tests and this README from the brief above, and which ran and verified every result quoted here (most recently on 7 December 2026). Say that plainly if asked. Before presenting it, run it, read `roadrisk.py` until you can explain each step, change something and see what breaks. Do not claim analysis you cannot explain.
+This project was created with the help of an AI assistant (Instinct), which wrote the code, tests and this README from the brief above, and which ran and verified every result quoted here (most recently on 8 December 2026). Say that plainly if asked. Before presenting it, run it, read `roadrisk.py` until you can explain each step, change something and see what breaks. Do not claim analysis you cannot explain.
 
 Data: DfT Road Safety Data, Open Government Licence v3.0. Code: your own to licence as you choose.
