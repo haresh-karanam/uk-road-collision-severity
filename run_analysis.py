@@ -21,6 +21,7 @@ import casualtymode as cm
 import exposure as ex
 import monthly as mo
 import monthmix as mmx
+import nightroad as nr
 import policeforce as pfmod
 
 OUT = Path(__file__).parent / "outputs"
@@ -157,6 +158,12 @@ def main():
     mm_d = mmx.decompose(mm_cas)
     print(f"month mix: Jan-to-Aug rise {mm_d['rise']:.1%} = mix {mm_d['mix']:.1%} "
           f"+ within-group {mm_d['within']:.1%}")
+
+    nr_t = nr.night_table(nr.load_collisions())
+    nr.chart_nightroad(nr_t, OUT / "night_road_class.png")
+    nr_p = nr.premium_table(nr_t)
+    print("night x road class: unlit gap " + ", ".join(
+        f"{r['road_class']} {r['unlit_gap_pts']:+.0f} pts" for _, r in nr_p.iterrows()))
 
     miles = ex.gb_vehicle_miles()
     per_mile = ex.ksi_per_billion_miles(coll_labels, veh, miles)

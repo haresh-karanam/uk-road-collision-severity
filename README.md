@@ -18,7 +18,7 @@ DfT Road Safety Data (STATS19) collision, casualty and vehicle files for 2021, 2
 - The per-mile step also downloads DfT road traffic estimates (regional traffic by vehicle type, summed to Great Britain), accredited official statistics, Open Government Licence v3.0. Page: https://roadtraffic.dft.gov.uk/downloads
 
 ## Run it on a Mac
-Every run behind this README was done by the AI assistant, on Linux with Python 3.10: first in October 2026, then reproduced on 22 November 2026, 24 November 2026, 25 November 2026, and 26 November to 8 December 2026 (91 tests passing, full pipeline re-run on a fresh download of the DfT files, metrics unchanged). It has not been run on a Mac, so if a step fails there, the error message is the lead to follow.
+Every run behind this README was done by the AI assistant, on Linux with Python 3.10: first in October 2026, then reproduced on 22 November 2026, 24 November 2026, 25 November 2026, and 26 November to 9 December 2026 (95 tests passing, full pipeline re-run on a fresh download of the DfT files, metrics unchanged). It has not been run on a Mac, so if a step fails there, the error message is the lead to follow.
 
 Open Terminal in this folder.
 
@@ -26,7 +26,7 @@ Open Terminal in this folder.
     python3 -m venv .venv
     source .venv/bin/activate
     pip install -r requirements.txt
-    python -m pytest -q                # 91 tests, offline, a few seconds
+    python -m pytest -q                # 95 tests, offline, a few seconds
     python run_analysis.py             # downloads data, prints metrics, writes charts to outputs/
     streamlit run app.py               # opens the app in your browser
 
@@ -46,6 +46,7 @@ The first `run_analysis.py` or app start needs internet.
 | `policeforce.py` | Police-force view: each force's reported KSI share of collisions next to its injury-based recording share, alphabetical with a rank correlation. Descriptive only. |
 | `monthly.py` | Calendar-month view: reported collisions per month next to the share fatal or serious, with a per-year seasonal check. Descriptive only. |
 | `monthmix.py` | Monthly casualty-mix view: vulnerable-road-user share by month, within-group severity by month, and a shift-share decomposition. Descriptive only. |
+| `nightroad.py` | Night-by-road-class view: KSI share in daylight, lit darkness and unlit darkness for each road class, with dark-minus-daylight gaps. Descriptive only. |
 | `whhurt.py` | Who-gets-hurt view: the fatal/serious casualty mix by road-user type, London against the rest of GB. Descriptive only. |
 | `yeartrend.py` | Three-year trend: severity share and per-mile KSI by year, with the COVID and recording caveats. Descriptive only. |
 | `recording.py` | The recording change measured directly: injury-based adoption by year, KSI share by recording system. Descriptive only. |
@@ -64,6 +65,7 @@ The first `run_analysis.py` or app start needs internet.
 | `tests/test_policeforce.py` | Tests for the police-force view: KSI and adoption shares, min_n rule, name fallback, rank correlation, casualty-to-force join. |
 | `tests/test_monthly.py` | Tests for the month view: date parsing, unparsed dates dropped, min_n rule, per-year split, chart. |
 | `tests/test_monthmix.py` | Tests for the month-mix view: VRU share, min_n rule, shift-share decomposition identity, casualty-to-month join, chart. |
+| `tests/test_nightroad.py` | Tests for the night-by-road-class view: cell shares, unmapped class and light codes dropped, min_n rule, gap arithmetic, chart. |
 | `tests/test_whhurt.py` | Tests for the casualty-mix view: road-user grouping, London split, intervals. |
 | `tests/test_yeartrend.py` | Tests for the trend view: yearly aggregation, traffic joining, intervals. |
 | `tests/test_recording.py` | Tests for the recording view: KSI flag logic, adoption shares, intervals. |
@@ -212,6 +214,13 @@ Both move, but one moves much more. The vulnerable share does rise from 35.0% of
 
 Honest caveats: casualties are people reported as injured, the decomposition is arithmetic on two months rather than a causal estimate, and severity recording changed over the period, raising all months together. Descriptive only, never fed to the model.
 
+## Darkness by road class: the unlit-road jump
+`run_analysis.py` also writes `outputs/night_road_class.png` (via `nightroad.py`), crossing the light-conditions view with road class: for each class, the KSI share in daylight, in darkness with street lights lit, and in darkness where lights are unlit or there is no lighting.
+
+Lit darkness is barely worse than daylight on every class (+0.8 to +3.0 points). Unlit darkness is much worse everywhere: motorways 19.4% daylight against 29.6% unlit dark, A roads 22.2% against 36.2% (the highest cell in the view), B roads 24.8% against 35.1%, C roads 18.0% against 30.0%, unclassified 22.3% against 31.3%. The night-time severity premium from the light view is really an unlit-road premium, and it is not confined to one kind of road.
+
+Honest caveats: this is severity of reported collisions, not risk per mile, and unlit roads at night are a selected set - more rural, often faster, with different traffic - so the gap is not the measured effect of street lighting. Night cells are far smaller than daylight cells (C road unlit has 751 collisions against 9,656 in daylight), hence the wider intervals. Severity recording changed over the period. Descriptive only, never fed to the model.
+
 ## Limits you should say out loud
 - This is mostly **severity given that a collision was reported**. The per-mile views add exposure for vehicle types and for highway-authority areas, but the speed-limit, road-type and hour views still have no traffic or distance data, so "60 mph rural roads are worst" does not mean those roads are the most dangerous per mile. 70 mph roads show a lower share than 60 mph roads here, which is a reminder that road type and speed limit are tangled together.
 - Associations only. Nothing here shows that changing a speed limit would change outcomes.
@@ -223,6 +232,6 @@ Honest caveats: casualties are people reported as injured, the decomposition is 
 Start from the police-force view and fit a multilevel model that separates recording practice from road mix; bring in casualty mode and hospital data to separate collision rate from injury severity further.
 
 ## Assistance and attribution
-This project was created with the help of an AI assistant (Instinct), which wrote the code, tests and this README from the brief above, and which ran and verified every result quoted here (most recently on 8 December 2026). Say that plainly if asked. Before presenting it, run it, read `roadrisk.py` until you can explain each step, change something and see what breaks. Do not claim analysis you cannot explain.
+This project was created with the help of an AI assistant (Instinct), which wrote the code, tests and this README from the brief above, and which ran and verified every result quoted here (most recently on 9 December 2026). Say that plainly if asked. Before presenting it, run it, read `roadrisk.py` until you can explain each step, change something and see what breaks. Do not claim analysis you cannot explain.
 
 Data: DfT Road Safety Data, Open Government Licence v3.0. Code: your own to licence as you choose.
