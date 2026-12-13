@@ -22,6 +22,7 @@ import exposure as ex
 import monthly as mo
 import monthmix as mmx
 import nightroad as nr
+import vehcount as vch
 import policeforce as pfmod
 
 OUT = Path(__file__).parent / "outputs"
@@ -164,6 +165,12 @@ def main():
     nr_p = nr.premium_table(nr_t)
     print("night x road class: unlit gap " + ", ".join(
         f"{r['road_class']} {r['unlit_gap_pts']:+.0f} pts" for _, r in nr_p.iterrows()))
+
+    vch_t = vch.count_table(vch.load_collisions())
+    vch.chart_vehcount(vch_t, OUT / "vehicle_count_severity.png")
+    vch_g = vch.gap_table(vch_t)
+    print("vehicle count: single-vehicle premium " + ", ".join(
+        f"{r['area']} {r['single_gap_pts']:+.0f} pts" for _, r in vch_g.iterrows()))
 
     miles = ex.gb_vehicle_miles()
     per_mile = ex.ksi_per_billion_miles(coll_labels, veh, miles)
