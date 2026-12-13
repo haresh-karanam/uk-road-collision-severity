@@ -47,6 +47,7 @@ The first `run_analysis.py` or app start needs internet.
 | `monthly.py` | Calendar-month view: reported collisions per month next to the share fatal or serious, with a per-year seasonal check. Descriptive only. |
 | `monthmix.py` | Monthly casualty-mix view: vulnerable-road-user share by month, within-group severity by month, and a shift-share decomposition. Descriptive only. |
 | `nightroad.py` | Night-by-road-class view: KSI share in daylight, lit darkness and unlit darkness for each road class, with dark-minus-daylight gaps. Descriptive only. |
+| `vehcount.py` | Vehicle-count view: KSI share for single-, two- and three-or-more-vehicle collisions, urban against rural. The descriptive read of a model feature. |
 | `whhurt.py` | Who-gets-hurt view: the fatal/serious casualty mix by road-user type, London against the rest of GB. Descriptive only. |
 | `yeartrend.py` | Three-year trend: severity share and per-mile KSI by year, with the COVID and recording caveats. Descriptive only. |
 | `recording.py` | The recording change measured directly: injury-based adoption by year, KSI share by recording system. Descriptive only. |
@@ -66,6 +67,7 @@ The first `run_analysis.py` or app start needs internet.
 | `tests/test_monthly.py` | Tests for the month view: date parsing, unparsed dates dropped, min_n rule, per-year split, chart. |
 | `tests/test_monthmix.py` | Tests for the month-mix view: VRU share, min_n rule, shift-share decomposition identity, casualty-to-month join, chart. |
 | `tests/test_nightroad.py` | Tests for the night-by-road-class view: cell shares, unmapped class and light codes dropped, min_n rule, gap arithmetic, chart. |
+| `tests/test_vehcount.py` | Tests for the vehicle-count view: grouping, zero and missing counts dropped, min_n rule, gap arithmetic, loader, chart. |
 | `tests/test_whhurt.py` | Tests for the casualty-mix view: road-user grouping, London split, intervals. |
 | `tests/test_yeartrend.py` | Tests for the trend view: yearly aggregation, traffic joining, intervals. |
 | `tests/test_recording.py` | Tests for the recording view: KSI flag logic, adoption shares, intervals. |
@@ -221,6 +223,13 @@ Lit darkness is barely worse than daylight on every class (+0.8 to +3.0 points).
 
 Honest caveats: this is severity of reported collisions, not risk per mile, and unlit roads at night are a selected set - more rural, often faster, with different traffic - so the gap is not the measured effect of street lighting. Night cells are far smaller than daylight cells (C road unlit has 751 collisions against 9,656 in daylight), hence the wider intervals. Severity recording changed over the period. Descriptive only, never fed to the model.
 
+## How many vehicles: the single-vehicle premium
+`run_analysis.py` also writes `outputs/vehicle_count_severity.png` (via `vehcount.py`), the descriptive read behind the `number_of_vehicles` model feature: the KSI share of single-, two- and three-or-more-vehicle collisions, urban against rural.
+
+Single-vehicle collisions are the most severe group on both: 29.8% KSI urban and 34.8% rural, against 16.7% and 25.7% for two-vehicle collisions. Rural roads are more severe at every vehicle count, but the single-vehicle premium over two-vehicle collisions is larger on urban roads in points (+13.1 urban, +9.1 rural). Adding a third vehicle raises severity a little over two vehicles in both areas (urban 21.1%, rural 29.0%) without reaching the single-vehicle level.
+
+Honest caveats: this is severity of reported collisions, not risk per mile. Single-vehicle collisions are a selected set - more often on faster roads and more often involving a vulnerable road user - so the premium is not the measured effect of vehicle count itself. Vehicle count includes parked vehicles, and a many-vehicle collision can still injure only one person. Severity recording changed over the period. The view is descriptive; `number_of_vehicles` stays a model feature.
+
 ## Limits you should say out loud
 - This is mostly **severity given that a collision was reported**. The per-mile views add exposure for vehicle types and for highway-authority areas, but the speed-limit, road-type and hour views still have no traffic or distance data, so "60 mph rural roads are worst" does not mean those roads are the most dangerous per mile. 70 mph roads show a lower share than 60 mph roads here, which is a reminder that road type and speed limit are tangled together.
 - Associations only. Nothing here shows that changing a speed limit would change outcomes.
@@ -232,6 +241,6 @@ Honest caveats: this is severity of reported collisions, not risk per mile, and 
 Start from the police-force view and fit a multilevel model that separates recording practice from road mix; bring in casualty mode and hospital data to separate collision rate from injury severity further.
 
 ## Assistance and attribution
-This project was created with the help of an AI assistant (Instinct), which wrote the code, tests and this README from the brief above, and which ran and verified every result quoted here (most recently on 9 December 2026). Say that plainly if asked. Before presenting it, run it, read `roadrisk.py` until you can explain each step, change something and see what breaks. Do not claim analysis you cannot explain.
+This project was created with the help of an AI assistant (Instinct), which wrote the code, tests and this README from the brief above, and which ran and verified every result quoted here (most recently on 13 December 2026). Say that plainly if asked. Before presenting it, run it, read `roadrisk.py` until you can explain each step, change something and see what breaks. Do not claim analysis you cannot explain.
 
 Data: DfT Road Safety Data, Open Government Licence v3.0. Code: your own to licence as you choose.
