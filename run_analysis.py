@@ -23,6 +23,7 @@ import monthly as mo
 import monthmix as mmx
 import nightroad as nr
 import vehcount as vch
+import junction as jx
 import policeforce as pfmod
 
 OUT = Path(__file__).parent / "outputs"
@@ -171,6 +172,12 @@ def main():
     vch_g = vch.gap_table(vch_t)
     print("vehicle count: single-vehicle premium " + ", ".join(
         f"{r['area']} {r['single_gap_pts']:+.0f} pts" for _, r in vch_g.iterrows()))
+
+    jx_t = jx.junction_table(jx.load_collisions())
+    jx.chart_junction(jx_t, OUT / "junction_severity.svg")
+    jx_i = jx_t.set_index("junction")["ksi_share"]
+    print(f"junction: KSI share {jx_i['Roundabout']:.1%} roundabouts vs "
+          f"{jx_i['Away from junction']:.1%} away from junctions")
 
     miles = ex.gb_vehicle_miles()
     per_mile = ex.ksi_per_billion_miles(coll_labels, veh, miles)
