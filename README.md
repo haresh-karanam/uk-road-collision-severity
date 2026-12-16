@@ -48,6 +48,7 @@ The first `run_analysis.py` or app start needs internet.
 | `monthmix.py` | Monthly casualty-mix view: vulnerable-road-user share by month, within-group severity by month, and a shift-share decomposition. Descriptive only. |
 | `nightroad.py` | Night-by-road-class view: KSI share in daylight, lit darkness and unlit darkness for each road class, with dark-minus-daylight gaps. Descriptive only. |
 | `vehcount.py` | Vehicle-count view: KSI share for single-, two- and three-or-more-vehicle collisions, urban against rural. The descriptive read of a model feature. |
+| `junction.py` | Junction-type view: KSI share by road layout, using the historical junction codes. Descriptive only. |
 | `whhurt.py` | Who-gets-hurt view: the fatal/serious casualty mix by road-user type, London against the rest of GB. Descriptive only. |
 | `yeartrend.py` | Three-year trend: severity share and per-mile KSI by year, with the COVID and recording caveats. Descriptive only. |
 | `recording.py` | The recording change measured directly: injury-based adoption by year, KSI share by recording system. Descriptive only. |
@@ -68,6 +69,7 @@ The first `run_analysis.py` or app start needs internet.
 | `tests/test_monthmix.py` | Tests for the month-mix view: VRU share, min_n rule, shift-share decomposition identity, casualty-to-month join, chart. |
 | `tests/test_nightroad.py` | Tests for the night-by-road-class view: cell shares, unmapped class and light codes dropped, min_n rule, gap arithmetic, chart. |
 | `tests/test_vehcount.py` | Tests for the vehicle-count view: grouping, zero and missing counts dropped, min_n rule, gap arithmetic, loader, chart. |
+| `tests/test_junction.py` | Tests for the junction view: historic code mapping, unknown codes dropped, min_n rule, gap arithmetic, loader, chart. |
 | `tests/test_whhurt.py` | Tests for the casualty-mix view: road-user grouping, London split, intervals. |
 | `tests/test_yeartrend.py` | Tests for the trend view: yearly aggregation, traffic joining, intervals. |
 | `tests/test_recording.py` | Tests for the recording view: KSI flag logic, adoption shares, intervals. |
@@ -230,6 +232,16 @@ Single-vehicle collisions are the most severe group on both: 29.8% KSI urban and
 
 Honest caveats: this is severity of reported collisions, not risk per mile. Single-vehicle collisions are a selected set - more often on faster roads and more often involving a vulnerable road user - so the premium is not the measured effect of vehicle count itself. Vehicle count includes parked vehicles, and a many-vehicle collision can still injure only one person. Severity recording changed over the period. The view is descriptive; `number_of_vehicles` stays a model feature.
 
+## Reported severity by junction layout
+
+![Bar chart of reported collision severity by junction layout](outputs/junction_severity.svg)
+
+Run `python junction.py` to regenerate this chart and print the group counts. In the 2021-2023 Great Britain data, **16.2%** of reported collisions at roundabouts were fatal or serious (23,466 collisions), compared with **26.7%** away from junctions (128,830 collisions). Mini-roundabouts (17.9%) and slip roads (19.2%) are shown separately.
+
+The [DfT data guide](https://assets.publishing.service.gov.uk/media/6ab2a71d997a4b2950cced58/dft-road-casualty-statistics-road-safety-open-dataset-data-guide-2025.xlsx) explains why this uses `junction_detail_historic`: the converted `junction_detail` merges roundabouts, mini-roundabouts and slip roads into the same code as collisions away from junctions. The historical field preserves those distinctions. Away means not at or within 20 metres of a junction. Unknown layouts are excluded. Bars show shares; whiskers show 95% Wilson intervals.
+
+These are shares of **reported collisions**, not risk per junction or per mile. Traffic volume, speed and road users differ across layouts, so the gap does not show what would happen if a junction were rebuilt. Severity recording also changed over the period. The chart does not change the model. The assistant ran this analysis and 105 offline tests on Linux with Python 3.10 on 16 December 2026.
+
 ## Limits you should say out loud
 - This is mostly **severity given that a collision was reported**. The per-mile views add exposure for vehicle types and for highway-authority areas, but the speed-limit, road-type and hour views still have no traffic or distance data, so "60 mph rural roads are worst" does not mean those roads are the most dangerous per mile. 70 mph roads show a lower share than 60 mph roads here, which is a reminder that road type and speed limit are tangled together.
 - Associations only. Nothing here shows that changing a speed limit would change outcomes.
@@ -241,6 +253,6 @@ Honest caveats: this is severity of reported collisions, not risk per mile. Sing
 Start from the police-force view and fit a multilevel model that separates recording practice from road mix; bring in casualty mode and hospital data to separate collision rate from injury severity further.
 
 ## Assistance and attribution
-This project was created with the help of an AI assistant (Instinct), which wrote the code, tests and this README from the brief above, and which ran and verified every result quoted here (most recently on 13 December 2026). Say that plainly if asked. Before presenting it, run it, read `roadrisk.py` until you can explain each step, change something and see what breaks. Do not claim analysis you cannot explain.
+This project was created with the help of an AI assistant (Instinct), which wrote the code, tests and this README from the brief above, and which ran and verified every result quoted here (most recently on 16 December 2026). Say that plainly if asked. Before presenting it, run it, read `roadrisk.py` until you can explain each step, change something and see what breaks. Do not claim analysis you cannot explain.
 
 Data: DfT Road Safety Data, Open Government Licence v3.0. Code: your own to licence as you choose.
