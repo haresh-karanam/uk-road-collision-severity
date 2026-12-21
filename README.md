@@ -101,7 +101,9 @@ From the assistant's run of 22 November 2026, on a fresh download of the DfT fil
 
 That is a modest gain, and the useful finding is how modest. The recorded circumstances carry some signal about severity, but most of what decides severity (impact speed, vehicle types, who was involved, their age) is not in these columns.
 
-Some SQL results: 60 mph rural roads have the highest fatal/serious share (34.2%), 20 mph urban the lowest (17.7%). Darkness raises the share at every speed limit checked. Hours 0-5 have the highest share (about 29-31%) with far fewer collisions.
+Some SQL results: 60 mph rural roads have the highest fatal/serious share (34.2%), 20 mph urban the lowest (17.7%). The share in darkness was higher than in daylight at all six speed limits that met the sample cutoff. Hours 0-5 have the highest share (about 29-31%) with far fewer collisions.
+
+The SQL daylight comparison shows both sample sizes and counts unknown light conditions separately. Darkness with unknown street lighting still counts as darkness because the time-of-light category is known. A speed limit is included only if both groups have at least 200 reported collisions. At 30 mph, 25.0% of 46,390 collisions in darkness were fatal or serious, compared with 20.7% of 120,998 in daylight; seven had unknown light conditions and were excluded from the shares. The gap is calculated before rounding. This comparison isn't adjusted for traffic mix and does not measure risk per mile. The assistant checked the SQL on the 2021–2023 source data and ran 107 offline tests on Linux with Python 3.10.12 on 21 December 2026.
 
 ## Map: severity share by local authority
 `run_analysis.py` also writes `outputs/ksi_by_authority.png`: every GB local authority coloured by its fatal/serious share, with Wilson intervals behind the colour and a colour scale spanning the full range of the coloured authorities (nothing clipped off the ends).
