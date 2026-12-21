@@ -40,12 +40,23 @@ ORDER BY severity_rank
 LIMIT 8;
 
 -- name: dark_vs_daylight_by_limit
--- Does darkness change the picture at the same speed limit?
-SELECT speed_limit,
-       ROUND(100.0 * AVG(CASE WHEN light_conditions = '1' THEN ksi END), 1) AS pct_ksi_daylight,
-       ROUND(100.0 * AVG(CASE WHEN light_conditions <> '1' THEN ksi END), 1) AS pct_ksi_dark,
-       COUNT(*) AS collisions
-FROM collisions
-GROUP BY speed_limit
-HAVING COUNT(*) >= 1000
+-- Keep unknown light conditions separate from known darkness. Code 7 is
+-- darkness with lighting unknown, so it belongs in the darkness group.
+WITH counts AS (
+    SELECT speed_limit,
+           SUM(CASE WHEN light_conditions = '1' THEN 1 ELSE 0 END) AS daylight_n,
+           SUM(CASE WHEN light_conditions IN ('4', '5', '6', '7') THEN 1 ELSE 0 END) AS dark_n,
+           SUM(CASE WHEN light_conditions = '1' THEN ksi ELSE 0 END) AS daylight_ksi,
+           SUM(CASE WHEN light_conditions IN ('4', '5', '6', '7') THEN ksi ELSE 0 END) AS dark_ksi,
+           COUNT(*) AS total_n
+    FROM collisions GROUP BY speed_limit
+)
+SELECT speed_limit, daylight_n, dark_n,
+       total_n - daylight_n - dark_n AS unknown_light_n,
+       ROUND(100.0 * daylight_ksi / daylight_n, 1) AS pct_ksi_daylight,
+       ROUND(100.0 * dark_ksi / dark_n, 1) AS pct_ksi_dark,
+       ROUND(100.0 * (1.0 * dark_ksi / dark_n - 1.0 * daylight_ksi / daylight_n), 1)
+           AS dark_minus_daylight_pp
+FROM counts
+WHERE daylight_n >= 200 AND dark_n >= 200
 ORDER BY speed_limit;
