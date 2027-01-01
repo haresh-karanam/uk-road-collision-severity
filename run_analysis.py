@@ -1,5 +1,7 @@
 """Command-line run: download data, evaluate models, write charts + metrics to outputs/."""
 import json
+
+import pandas as pd
 from pathlib import Path
 import matplotlib
 matplotlib.use("Agg")
@@ -10,6 +12,7 @@ import lamiles as lm
 import whorisk as wh
 import whhurt as hh
 import yeartrend as yt
+import severitychange as scv
 import recording as rc
 import urbanrural as ur
 import lightcond as lc
@@ -82,6 +85,12 @@ def main():
 
     trend = yt.yearly_table()
     yt.chart_trend(trend, OUT / "year_trend.png")
+
+    change = pd.concat([scv.yearly_pairs(), scv.group_pairs()], ignore_index=True)
+    scv.chart(change, OUT / "severity_change.png")
+    change_summary = scv.summary(change)
+    print(f"severity change: {change_summary['distinguishable']} of {change_summary['comparisons']} "
+          f"comparisons exclude zero")
     print(f"trend: per-mile KSI {trend.iloc[0]['per_bvm']:.1f} -> "
           f"{trend.iloc[-1]['per_bvm']:.1f} per billion miles, "
           f"{trend.iloc[0]['year']}-{trend.iloc[-1]['year']}")
