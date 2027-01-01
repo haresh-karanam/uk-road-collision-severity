@@ -18,7 +18,7 @@ DfT Road Safety Data (STATS19) collision, casualty and vehicle files for 2021, 2
 - The per-mile step also downloads DfT road traffic estimates (regional traffic by vehicle type, summed to Great Britain), accredited official statistics, Open Government Licence v3.0. Page: https://roadtraffic.dft.gov.uk/downloads
 
 ## Run it on a Mac
-Every run behind this README was done by the AI assistant, on Linux with Python 3.10: first in October 2026, then reproduced on 22 November 2026, 24 November 2026, 25 November 2026, and 26 November to 9 December 2026 (95 tests passing, full pipeline re-run on a fresh download of the DfT files, metrics unchanged). It has not been run on a Mac, so if a step fails there, the error message is the lead to follow.
+Every run behind this README was done by the AI assistant, on Linux with Python 3.10: first in October 2026, then reproduced on 22 November 2026, 24 November 2026, 25 November 2026, 26 November to 9 December 2026, and 1 January 2027 (117 tests passing, the new change test run on a fresh download of the 2021-2023 DfT files). The full pipeline was last re-run end to end on 9 December 2026, metrics unchanged. It has not been run on a Mac, so if a step fails there, the error message is the lead to follow.
 
 Open Terminal in this folder.
 
@@ -26,7 +26,7 @@ Open Terminal in this folder.
     python3 -m venv .venv
     source .venv/bin/activate
     pip install -r requirements.txt
-    python -m pytest -q                # 95 tests, offline, a few seconds
+    python -m pytest -q                # 117 tests, offline, a few seconds
     python run_analysis.py             # downloads data, prints metrics, writes charts to outputs/
     streamlit run app.py               # opens the app in your browser
 
@@ -51,6 +51,7 @@ The first `run_analysis.py` or app start needs internet.
 | `junction.py` | Junction-type view: KSI share by road layout, using the historical junction codes. Descriptive only. |
 | `whhurt.py` | Who-gets-hurt view: the fatal/serious casualty mix by road-user type, London against the rest of GB. Descriptive only. |
 | `yeartrend.py` | Three-year trend: severity share and per-mile KSI by year, with the COVID and recording caveats. Descriptive only. |
+| `severitychange.py` | Whether the recorded severity share actually changed between years: Newcombe intervals on the difference, overall and urban/rural. Descriptive only. |
 | `recording.py` | The recording change measured directly: injury-based adoption by year, KSI share by recording system. Descriptive only. |
 | `urbanrural.py` | Urban vs rural severity per collision, overall and by speed-limit band. Descriptive only. |
 | `lightcond.py` | Daylight vs darkness severity per collision, overall and urban/rural. Descriptive only. |
@@ -72,6 +73,7 @@ The first `run_analysis.py` or app start needs internet.
 | `tests/test_junction.py` | Tests for the junction view: historic code mapping, unknown codes dropped, min_n rule, gap arithmetic, loader, chart. |
 | `tests/test_whhurt.py` | Tests for the casualty-mix view: road-user grouping, London split, intervals. |
 | `tests/test_yeartrend.py` | Tests for the trend view: yearly aggregation, traffic joining, intervals. |
+| `tests/test_severitychange.py` | Tests for the change test: Wilson and Newcombe intervals, noise vs real change, group filter, the real 2021-2023 numbers. |
 | `tests/test_recording.py` | Tests for the recording view: KSI flag logic, adoption shares, intervals. |
 | `tests/test_urbanrural.py` | Tests for the urban/rural view: area shares, speed bands, min_n rule, intervals. |
 | `tests/test_lightcond.py` | Tests for the light view: code grouping, dropped codes, min_n rule, intervals. |
@@ -81,6 +83,29 @@ The first `run_analysis.py` or app start needs internet.
 | `tests/test_adjusted.py` | Tests for the adjusted view: fatal handling, year shares, rise in points, system split, loader filters. |
 | `tests/test_exposure.py` | Tests for the per-mile view: traffic summing, group merging, rate intervals. |
 | `outputs/` | Charts and metrics from the most recent run, so you can see results before running anything. |
+
+## Did the severity share really change?
+
+The trend view plots the yearly severity share with intervals. The question behind it is whether a year-on-year move is bigger than sampling noise. `severitychange.py` answers that directly: each year gets a 95% Wilson interval, and the difference between two years gets Newcombe's hybrid score interval, the recommended interval for a difference of independent proportions. A change is called distinguishable only when that interval excludes zero. No p-value is quoted; the interval is the useful statement.
+
+```bash
+python -c "import severitychange as s; s.main()"     # needs the DfT files in data/
+```
+
+Real result on the 2021-2023 collision files (`outputs/severity_change.png`):
+
+| Group | Change | 95% interval | Distinguishable from no change? |
+| --- | ---: | --- | --- |
+| All reported collisions, 2021→2022 | +1.01 pp | +0.65 to +1.37 | yes |
+| All reported collisions, 2022→2023 | +0.42 pp | +0.05 to +0.78 | yes |
+| Urban, 2021→2022 | +1.05 pp | +0.63 to +1.47 | yes |
+| Urban, 2022→2023 | +0.51 pp | +0.08 to +0.93 | yes |
+| Rural, 2021→2022 | +0.85 pp | +0.16 to +1.53 | yes |
+| Rural, 2022→2023 | +0.16 pp | -0.52 to +0.85 | **no** |
+
+So the recorded fatal-or-serious share rose in both steps nationally, and the 2022→2023 rise is carried by urban collisions: the rural change that year is small enough to be noise. That is a statement about what police recorded, not about roads getting more dangerous: injury-based recording classifies more casualties as serious, and 2021 traffic was still COVID-depressed. Slicing many groups also invites false positives, so one flagged group is a prompt to look, not a finding.
+
+The tests cover the interval maths (including the edges at 0 and 1), an identical pair of years, a clear change, a small shift correctly called noise, reading counts from a file with a group filter, and the real numbers above when the DfT files are present.
 
 ## Design decisions (good interview material)
 - **Target.** Fatal or serious = 1, slight = 0 (about 23% of collisions).
